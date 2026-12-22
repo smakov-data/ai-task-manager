@@ -6,7 +6,12 @@ Security is enforced by Postgres Row Level Security; the Anthropic key exists on
 
 ## Quick review path
 
-The primary review path is the **[demo video — add final link]**. It should show sign-in, task CRUD, AI extraction, editing, exclusion, confirmed batch saving, and one handled failure without requiring the reviewer to configure a backend.
+The primary review path is the **[demo video](https://youtu.be/yzZbf-JmiPg)** (3 min, no audio). It shows sign-up, task creation, completion and deletion, AI extraction, editing before saving, excluding a task, confirmed batch saving, a handled network failure with retry, session persistence and sign-out, without requiring the reviewer to configure a backend.
+
+Two notes on the video:
+
+- "Send the quarterly report to Dana by next Monday" was resolved to 2027-01-04; the intended date is 2026-12-28. The model can still be off by a week on "next <weekday>" phrasing. The review screen is where the user corrects it before saving.
+- Editing an already saved task is not shown. It works: tap a task in the list to edit it.
 
 For an optional hands-on review, the demo backend values are already in `.env.example`. A Supabase project URL and publishable key are public client configuration by design: Row Level Security, not key secrecy, protects user data, and the Anthropic key never leaves the server.
 
@@ -74,7 +79,7 @@ flowchart LR
 - AI requests are limited to 10 per authenticated user per rolling hour.
 - Task notes are limited to 3,000 characters, extraction results to 20 tasks, titles to 200 characters, and descriptions to 2,000 characters.
 - The function logs error diagnostics only; it never logs task notes, API keys, or tokens.
-- `.env` and Supabase local state are ignored. Only public URL/anon-key placeholders belong in the repository.
+- `.env` and Supabase local state are ignored. Only public client configuration (project URL and publishable key) belongs in the repository.
 - Loading, empty, retry, authentication, network, invalid-AI-response, rate-limit, and save-failure states are visible in the UI. Submit controls are disabled while their request is running.
 
 Run the client reliability simulations:
@@ -129,7 +134,7 @@ Live tests against the deployed function (reference date Monday 2026-12-21):
 | Input phrase | Result | Check |
 |---|---|---|
 | "tomorrow" | 2026-12-22 | pass |
-| "next Monday, critical" | 2026-12-28, High | pass |
+| "next Monday, critical" | 2026-12-28, High | pass in this run; "by next Monday" later gave 2027-01-04 (see below) |
 | "this Friday" | 2026-12-25 | pass |
 | "a week from Friday" | 2027-01-01 | pass |
 | "end of the month, not urgent" | 2026-12-31, Low | pass |
@@ -141,7 +146,7 @@ Live tests against the deployed function (reference date Monday 2026-12-21):
 
 Known issue found and fixed: the model occasionally shifted "next Tuesday" by a week when counting days itself. The function now gives it a 28-day calendar and explicit rules for "next", "this", and "end of week" instead of asking it to compute dates.
 
-Remaining limitation: model output is probabilistic. A task description may occasionally repeat information that already lives in another field (for example "Not urgent."). The review screen exists so the user can correct this before saving.
+Remaining limitation: model output is probabilistic. Weekday phrases with "next" can still resolve a week late, as happened once in the demo video. A task description may occasionally repeat information that already lives in another field (for example "Not urgent."). The review screen exists so the user can correct this before saving.
 
 ## Trade-offs and known limitations
 
